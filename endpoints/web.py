@@ -729,7 +729,8 @@ def request_authorization_code():
     assignment_uuid = request.args.get("assignment_uuid", None)
     format_requested = request.args.get("format", "html").lower()
 
-    if not get_authenticated_user():
+    authenticated_user = get_authenticated_user()
+    if not authenticated_user:
         abort(401)
         return
 
@@ -746,13 +747,13 @@ def request_authorization_code():
 
     # check if user is org admin, if not check for user_assignment_id, then check that user belongs that assignment, if none exit with 401
     if (
-        not is_org_admin(current_user.db_user(), oauth_app.organization)
-        and get_token_assignment(assignment_uuid, current_user.db_user(), oauth_app.organization)
+        not is_org_admin(authenticated_user, oauth_app.organization)
+        and get_token_assignment(assignment_uuid, authenticated_user, oauth_app.organization)
         is None
     ):
         abort(403)
 
-    if not provider.validate_has_scopes(client_id, current_user.db_user().username, scope):
+    if not provider.validate_has_scopes(client_id, authenticated_user.username, scope):
         if not provider.validate_redirect_uri(client_id, redirect_uri):
             current_app = provider.get_application_for_client_id(client_id)
             if not current_app:
